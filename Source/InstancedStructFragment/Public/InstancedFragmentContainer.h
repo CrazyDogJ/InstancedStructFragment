@@ -20,13 +20,8 @@ public:
 	template <typename T>
 		const T* GetFragmentPtr() const
 	{
-		const UScriptStruct* StructType = T::StaticStruct();
-		if (const auto Found = TypeLookup.Find(StructType))
-		{
-			return DefaultFragments[*Found].GetPtr<T>();
-		}
-		
-		return nullptr;
+		const auto* Fragment = FindFragment(T::StaticStruct());
+		return Fragment ? Fragment->GetPtr<T>() : nullptr;
 	}
 
 	// Used in bp custom nodes.
@@ -38,6 +33,9 @@ public:
 #endif
 	
 protected:
+	// 修复：蓝图可在运行时编辑数组，所有入口统一校验缓存索引和类型。
+	const FInstancedStruct* FindFragment(const UScriptStruct* StructType) const;
+
 	// Accelerate look up.
 	UPROPERTY(BlueprintReadOnly, VisibleAnywhere, AdvancedDisplay, Category = "Storage Info")
 	TMap<const UScriptStruct*, int> TypeLookup;

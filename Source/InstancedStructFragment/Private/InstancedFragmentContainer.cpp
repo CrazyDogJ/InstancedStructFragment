@@ -5,23 +5,35 @@
 
 FInstancedStruct FInstancedFragmentContainer::FindFragmentByClass(const UScriptStruct* StructType, bool& bValid) const
 {
-	FInstancedStruct EmptyStruct;
-	EmptyStruct.InitializeAs(StructType);
+	const FInstancedStruct* Fragment = FindFragment(StructType);
+	bValid = Fragment != nullptr;
+	return Fragment ? *Fragment : FInstancedStruct();
+}
 
-	if (const auto Found = TypeLookup.Find(StructType))
+const FInstancedStruct* FInstancedFragmentContainer::FindFragment(const UScriptStruct* StructType) const
+{
+	if (!StructType)
 	{
-		FInstancedStruct Dummy;
-		Dummy.InitializeAs(DefaultFragments[*Found].GetScriptStruct());
+		return nullptr;
+	}
 
-		if (Dummy.Identical(&EmptyStruct, 0))
+	// 修复：旧资产或经过蓝图修改的数组可能与类型缓存不同步。
+	if (const int* Index = TypeLookup.Find(StructType))
+	{
+		if (DefaultFragments.IsValidIndex(*Index) && DefaultFragments[*Index].GetScriptStruct() == StructType)
 		{
-			bValid = true;
-			return DefaultFragments[*Found];
+			return &DefaultFragments[*Index];
 		}
 	}
-	
-	bValid = false;
-	return FInstancedStruct();
+	// 与 RebuildTypeMapping 一致，同类型的最后一个条目优先。
+	for (int32 Index = DefaultFragments.Num() - 1; Index >= 0; --Index)
+	{
+		if (DefaultFragments[Index].GetScriptStruct() == StructType)
+		{
+			return &DefaultFragments[Index];
+		}
+	}
+	return nullptr;
 }
 
 #if WITH_EDITOR

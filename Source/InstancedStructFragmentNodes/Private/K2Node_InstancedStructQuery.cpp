@@ -32,7 +32,7 @@ void UK2Node_InstancedStructQuery::PinConnectionListChanged(UEdGraphPin* Pin)
 {
 	Super::PinConnectionListChanged(Pin);
 
-	if (Pin && Pin == GetPropertyTypePin())
+	if (Pin && Pin->PinName == UK2Node_InstancedStructQuery_PinNames::PropertyTypePinName)
 	{
 		RefreshOutputType();
 	}
@@ -40,7 +40,7 @@ void UK2Node_InstancedStructQuery::PinConnectionListChanged(UEdGraphPin* Pin)
 
 void UK2Node_InstancedStructQuery::PinDefaultValueChanged(UEdGraphPin* Pin)
 {
-	if (Pin == GetPropertyTypePin())
+	if (Pin && Pin->PinName == UK2Node_InstancedStructQuery_PinNames::PropertyTypePinName)
 	{
 		if (Pin->LinkedTo.Num() == 0)
 		{
@@ -58,8 +58,10 @@ void UK2Node_InstancedStructQuery::PostReconstructNode()
 void UK2Node_InstancedStructQuery::RefreshOutputType()
 {
 
-	UEdGraphPin* OutStructPin = GetOutStructPin();
-	UEdGraphPin* PropertyTypePin = GetPropertyTypePin();
+	// 修复：旧蓝图重建或节点引脚尚未分配时，避免 FindPinChecked 断言。
+	UEdGraphPin* OutStructPin = FindPin(UK2Node_InstancedStructQuery_PinNames::OutStructPinName);
+	UEdGraphPin* PropertyTypePin = FindPin(UK2Node_InstancedStructQuery_PinNames::PropertyTypePinName);
+	if (!OutStructPin || !PropertyTypePin) return;
 
 	if (PropertyTypePin->DefaultObject != OutStructPin->PinType.PinSubCategoryObject)
 	{
@@ -86,7 +88,7 @@ FString UK2Node_InstancedStructQuery::GetPinMetaData(FName InPinName, FName InKe
 	FString MetaData = Super::GetPinMetaData(InPinName, InKey);
 	if (MetaData.IsEmpty())
 	{ //Filters out the abstract classes from the pin search
-		if (InPinName == GetPropertyTypePin()->GetName() && InKey == FBlueprintMetadata::MD_AllowAbstractClasses)
+		if (InPinName == UK2Node_InstancedStructQuery_PinNames::PropertyTypePinName && InKey == FBlueprintMetadata::MD_AllowAbstractClasses)
 		{
 			MetaData = TEXT("false");
 		}
