@@ -21,7 +21,7 @@ public:
 		const T* GetFragmentPtr() const
 	{
 		const auto* Fragment = FindFragment(T::StaticStruct());
-		return Fragment ? Fragment->GetPtr<T>() : nullptr;
+		return Fragment ? Fragment->template GetPtr<T>() : nullptr;
 	}
 
 	// Used in bp custom nodes.
